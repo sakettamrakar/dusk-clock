@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
+<title>Dusk Clock</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#081122;color:#fff9ef;font-family:system-ui,sans-serif;overflow:hidden;--light:#ffe6b8;--glow:#ff9864;--mid:#994e67;--far:#563751;--near:#302840}
+body.moon{--light:#f3ffff;--glow:#71b7df;--mid:#40619d;--far:#333f66;--near:#222e49}
+body.pine{--light:#fff3c6;--glow:#91d6bd;--mid:#307377;--far:#204355;--near:#142e3b}
+#sky{position:fixed;inset:0;width:100%;height:100%;background:radial-gradient(ellipse 64% 69% at 76% 54%,var(--glow),var(--mid) 32%,#293453 66%,#0a152c 100%)}
+main{position:absolute;inset:0;background:linear-gradient(90deg,#081225d9,transparent 70%);text-shadow:0 .2vmin 1.2vmin #04112166}
+section{position:absolute;left:8%;top:18%;width:84%}
+#date{color:var(--light);font-size:4.1vmin;font-weight:450}
+time{display:block;font:200 27vmin/1.16 system-ui,sans-serif;letter-spacing:-.065em;margin-left:-.05em;font-variant-numeric:tabular-nums}
+#note{font-size:5vmin;line-height:1.2;overflow-wrap:anywhere;margin-top:1.5vmin;max-width:83%;text-shadow:0 .1em .4em #061329}
+.focus #note{font-size:7vmin}.focus time{font-size:22vmin}
+footer{position:absolute;bottom:8%;left:8%;right:8%;display:flex;align-items:flex-end;justify-content:space-between;color:#c0cede;font-size:max(14px,2.1vmin)}
+strong{display:block;font-weight:500;color:var(--light);font-size:3.8vmin;margin-bottom:.5vmin}
+@media(max-aspect-ratio:6/5){section{top:19%}time{font-size:23vw}#date{font-size:5vw}#note{max-width:100%;font-size:6vw}footer{font-size:3.2vw}strong{font-size:5vw}}
+</style>
+</head>
+<body>
+<svg id="sky" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="var(--far)"/><stop offset="1" stop-color="#071024"/></linearGradient>
+<linearGradient id="shine" x2="0" y2="1"><stop stop-color="var(--light)" stop-opacity=".6"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></linearGradient>
+</defs>
+<g id="stars" fill="#fff"></g>
+<path fill="var(--far)" d="M0 590L570 430 756 489 843 458 944 510 1024 477 1160 529 1322 490 1440 401 1504 433 1600 381V900H0Z"/>
+<path fill="var(--near)" d="M0 449L407 492 524 469 755 575 824 547 940 585 1082 625 1207 612 1316 575 1410 559 1600 449V900H0Z"/>
+<path fill="url(#water)" d="M0 625H1600V900H0Z"/>
+<path fill="url(#shine)" d="M1170 625h96l-34 5 51 4-108 5 76 6-39 4 85 8-134 5 102 7-63 9 83 7-121 4 99 9-34 5 82 7-143 9 100 9-53 6 120 14-205 4 95-17-72-9 100-12-82-15 94-9-61-8 37-7-73-8 82-10-71-6 76-7-53-8 59-6Z"/>
+<path fill="#0c192e" d="M0 516Q401 560 556 636T1034 748L748 803 0 880ZM1600 537L1519 591 1461 607 1391 660 1273 690 1600 721Z"/>
+<path fill="#071123" d="M0 651L375 676 669 754 912 791 1050 831 1407 743 1600 693V900H0Z"/>
+</svg>
+<main>
+<section><div id="date"></div><time id="clock"></time><div id="note">Welcome home</div></section>
+<footer><div><strong id="weather">Pune</strong>Weather by Open-Meteo</div><span id="sync">Connecting…</span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const zone={timeZone:'Asia/Kolkata'};
+const stamp=d=>d.toLocaleTimeString('en-GB',{...zone,hour:'2-digit',minute:'2-digit'});
+function paint(){
+ const now=new Date();
+ el('clock').textContent=stamp(now);
+ el('date').textContent=now.toLocaleDateString('en-GB',{...zone,weekday:'long',day:'numeric',month:'long'});
+ const m=Math.floor(Date.now()/60000);
+ for(const node of document.querySelectorAll('section,footer'))node.style.transform='translate('+(m%7-3)*.38+'vmin,'+(m%5-2)*.42+'vmin)';
+ const w=innerWidth,h=innerHeight;
+ el('sky').style.backgroundImage='radial-gradient(circle at 76% 46%,var(--light) 0 '+h*.084+'px,transparent '+(h*.084+1)+'px),radial-gradient(ellipse 64% 69% at 76% 54%,var(--glow),var(--mid) 32%,#293453 66%,#0a152c 100%)';
+ const note=el('note');
+ note.style.fontSize='';
+ let size=parseFloat(getComputedStyle(note).fontSize);
+ while(note.getBoundingClientRect().bottom>document.querySelector('footer').getBoundingClientRect().top-12&&size>12)note.style.fontSize=(size-=2)+'px';
+}
+for(let i=1;i<85;i++){
+ const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+ dot.setAttribute('cx',(i*937)%1600);dot.setAttribute('cy',i*i*17%330);
+ dot.setAttribute('r',i%3*.4+.5);dot.setAttribute('opacity',.17+i%5*.09);
+ el('stars').appendChild(dot);
+}
+let last='',revision;
+async function read(url){
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),10000);
+ try{
+  const r=await fetch(url,{cache:'no-store',credentials:'omit',signal:c.signal});
+  if(!r.ok)throw Error();
+  return await r.json();
+ }finally{clearTimeout(timer)}
+}
+async function refresh(){
+ try{
+  const d=await read('dashboard.json?t='+Math.floor(Date.now()/60000));
+  if(typeof d.message!=='string'||d.message.length>80||!['dusk','moon','pine'].includes(d.theme)||!['classic','focus'].includes(d.layout)||!Number.isInteger(d.revision))throw Error();
+  if(revision!==undefined&&revision!==d.revision){location.reload();return}
+  revision=d.revision;
+  el('note').textContent=d.message.trim()||'Welcome home';
+  document.body.className=d.theme+' '+d.layout;
+  last=stamp(new Date());
+  el('sync').textContent='Synced · '+last;
+  paint();
+  document.body.dataset.ready='yes';
+ }catch(e){el('sync').textContent=last?'Offline · Last sync '+last:'Offline'}
+ setTimeout(refresh,60000);
+}
+async function weather(){
+ let delay=900000;
+ try{
+  const d=await read('https://api.open-meteo.com/v1/forecast?latitude=18.52&longitude=73.86&current=temperature_2m');
+  const t=d.current.temperature_2m;
+  if(!Number.isFinite(t))throw Error();
+  el('weather').textContent='Pune  ·  '+Math.round(t)+'°C';
+ }catch(e){el('weather').textContent='Pune · Weather unavailable';delay=60000}
+ setTimeout(weather,delay);
+}
+paint();setInterval(paint,10000);window.addEventListener('resize',paint);refresh();weather();
+</script>
+</body>
+</html>
