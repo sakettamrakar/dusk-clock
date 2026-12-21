@@ -22,6 +22,13 @@ time{display:block;font:200 27vmin/1.16 system-ui,sans-serif;letter-spacing:-.06
 footer{position:absolute;bottom:8%;left:8%;right:8%;display:flex;align-items:flex-end;justify-content:space-between;color:#c0cede;font-size:max(14px,2.1vmin)}
 strong{display:block;font-weight:500;color:var(--light);font-size:3.8vmin;margin-bottom:.5vmin}
 @media(max-aspect-ratio:6/5){section{top:19%}time{font-size:23vw}#date{font-size:5vw}#note{max-width:100%;font-size:6vw}footer{font-size:3.2vw}strong{font-size:5vw}}
+#tasks{position:absolute;right:7%;top:21%;width:36%;padding:3vmin 3.5vmin;border-radius:2vmin;background:#09152bea;border:1px solid #ffffff29}
+#tasks h2{margin:0 0 1vmin;font-size:2.6vmin;color:var(--light);letter-spacing:.1em;text-transform:uppercase}
+#tasks p{margin:0;padding:1.7vmin 0;font-size:3.45vmin;line-height:1.25;overflow-wrap:anywhere}
+#tasks p+p{border-top:1px solid #ffffff30}
+#tasks span{font-size:2.5vmin;display:block;color:var(--light);margin-top:.45vmin}
+.with-tasks section{width:46%}.with-tasks time{font-size:min(21vmin,16vw)}.with-tasks #note{max-width:100%}
+@media(max-aspect-ratio:6/5){.with-tasks section{width:84%;top:6%}.with-tasks #note{font-size:4vmin}.with-tasks time{font-size:15vmin}#tasks{left:8%;right:8%;top:47%;width:auto;padding:2vmin 3vmin}#tasks p{font-size:3vmin;padding:.9vmin 0}#tasks span{display:inline;margin-left:2vmin}}
 </style>
 </head>
 <body>
@@ -40,24 +47,57 @@ strong{display:block;font-weight:500;color:var(--light);font-size:3.8vmin;margin
 </svg>
 <main>
 <section><div id="date"></div><time id="clock"></time><div id="note">Welcome home</div></section>
+<aside id="tasks" hidden></aside>
 <footer><div><strong id="weather">Pune</strong>Weather by Open-Meteo</div><span id="sync">Connecting…</span></footer>
 </main>
 <script>
 const el=id=>document.getElementById(id);
 const zone={timeZone:'Asia/Kolkata'};
 const stamp=d=>d.toLocaleTimeString('en-GB',{...zone,hour:'2-digit',minute:'2-digit'});
+function showTasks(d){
+ const box=el('tasks');
+ box.textContent='';
+ const rows=Array.isArray(d.tasks)&&Date.now()/1000-d.checked<10800?d.tasks.slice(0,3):[];
+ box.hidden=!rows.length;
+ document.body.classList.toggle('with-tasks',!box.hidden);
+ if(box.hidden)return;
+ const heading=document.createElement('h2');
+ heading.textContent='To do';
+ box.appendChild(heading);
+ for(const row of rows){
+  const line=document.createElement('p');
+  line.textContent=row.title;
+  if(row.due){
+   const date=document.createElement('span');
+   date.textContent=new Date(row.due+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'});
+   line.appendChild(date);
+  }
+  box.appendChild(line);
+ }
+}
 function paint(){
  const now=new Date();
  el('clock').textContent=stamp(now);
  el('date').textContent=now.toLocaleDateString('en-GB',{...zone,weekday:'long',day:'numeric',month:'long'});
  const m=Math.floor(Date.now()/60000);
- for(const node of document.querySelectorAll('section,footer'))node.style.transform='translate('+(m%7-3)*.38+'vmin,'+(m%5-2)*.42+'vmin)';
+ for(const node of document.querySelectorAll('section,footer,#tasks'))node.style.transform='translate('+(m%7-3)*.38+'vmin,'+(m%5-2)*.42+'vmin)';
  const w=innerWidth,h=innerHeight;
  el('sky').style.backgroundImage='radial-gradient(circle at 76% 46%,var(--light) 0 '+h*.084+'px,transparent '+(h*.084+1)+'px),radial-gradient(ellipse 64% 69% at 76% 54%,var(--glow),var(--mid) 32%,#293453 66%,#0a152c 100%)';
+ const panel=el('tasks');
+ if(!panel.hidden){
+  const items=panel.querySelectorAll('p');
+  for(const item of items)item.style.fontSize='';
+  let font=parseFloat(getComputedStyle(items[0]).fontSize);
+  while(panel.getBoundingClientRect().bottom>document.querySelector('footer').getBoundingClientRect().top-10&&font>11){
+   font-=1;
+   for(const item of items)item.style.fontSize=font+'px';
+  }
+ }
  const note=el('note');
  note.style.fontSize='';
  let size=parseFloat(getComputedStyle(note).fontSize);
- while(note.getBoundingClientRect().bottom>document.querySelector('footer').getBoundingClientRect().top-12&&size>12)note.style.fontSize=(size-=2)+'px';
+ const limit=!panel.hidden&&innerWidth/innerHeight<=1.2?panel:document.querySelector('footer');
+ while(note.getBoundingClientRect().bottom>limit.getBoundingClientRect().top-12&&size>12)note.style.fontSize=(size-=2)+'px';
 }
 for(let i=1;i<85;i++){
  const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -82,6 +122,7 @@ async function refresh(){
   revision=d.revision;
   el('note').textContent=d.message.trim()||'Welcome home';
   document.body.className=d.theme+' '+d.layout;
+  showTasks(d);
   last=stamp(new Date());
   el('sync').textContent='Synced · '+last;
   paint();
